@@ -1,0 +1,271 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(const RaillerApp());
+
+class Disease {
+  final String name, level, signs, doNow, prevention;
+  final List<String> symptoms;
+  const Disease(this.name, this.level, this.signs, this.doNow, this.prevention, this.symptoms);
+}
+
+const diseases = [
+  Disease('Newcastle Disease','Very Dangerous','Coughing, green droppings, twisted neck','Isolate sick birds, disinfect, call vet','Vaccinate on schedule',['Coughing','Green Droppings','Sudden Deaths']),
+  Disease('Gumboro Disease','Dangerous','Weak, white watery droppings, 3-6 weeks','Vitamins in water, keep warm, call vet','Gumboro vaccine day 14 and 28',['Weak Legs','Not Eating','Sudden Deaths']),
+  Disease('Coccidiosis','Dangerous','Bloody droppings, pale, weak','Dry litter, clean water, anticoccidial from vet','Dry litter, clean feeders',['Bloody Droppings','Not Eating','Weak Legs']),
+  Disease('CRD Respiratory','Treat Early','Coughing, sneezing, swollen eyes','Improve ventilation, reduce dust, call vet','Clean air, no overcrowding',['Coughing','Swollen Eyes','Watery Eyes']),
+  Disease('Fowl Pox','Treat Early','Scabs on comb and face','Isolate, clean wounds, call vet','Fowl pox vaccine, control mosquitoes',['Swollen Eyes']),
+  Disease("Marek's Disease",'Very Dangerous','Weak legs, paralysis','Isolate, call vet, no cure','Marek vaccine at hatchery',['Weak Legs']),
+  Disease('Infectious Bronchitis','Dangerous','Coughing, watery eyes, eggs drop','Keep warm, vitamins, call vet','IB vaccine on schedule',['Coughing','Watery Eyes']),
+  Disease('E. coli Infection','Dangerous','Weak, swollen belly, sudden deaths','Clean water, dry litter, call vet','Clean house, reduce stress',['Sudden Deaths','Not Eating']),
+  Disease('Worms','Treat Early','Thin, eating but not growing','Dewormer from vet, clean litter','Deworm regularly',['Not Eating']),
+  Disease('Heat Stress','Act Fast','Panting, wings spread, deaths in heat','Cool water, shade, ventilation','Enough water, no overcrowding',['Sudden Deaths']),
+  Disease('Vitamin Deficiency','Treat Early','Weak legs, curled toes, slow growth','Vitamins in water, balanced feed','Quality feed',['Weak Legs']),
+  Disease('Egg Problems','Treat Early','Soft shells, not laying, egg stuck','Calcium, clean water, call vet','Layers feed, enough calcium',['Not Eating']),
+];
+
+const allSymptoms = ['Coughing','Green Droppings','Swollen Eyes','Not Eating','Sudden Deaths','Weak Legs','Bloody Droppings','Watery Eyes'];
+
+class RaillerApp extends StatelessWidget {
+  const RaillerApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(colorSchemeSeed: Colors.green, useMaterial3: true),
+    home: const HomeScreen(),
+  );
+}
+
+Widget appTitle() => const Text('RAILLER POULTRY DOCTOR UG',
+  textAlign: TextAlign.center,
+  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic, color: Colors.green));
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: appTitle()),
+    body: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(children: [
+        const Icon(Icons.medical_services, size: 90, color: Colors.green),
+        const Text('Solve poultry problems fast.', style: TextStyle(fontStyle: FontStyle.italic)),
+        const SizedBox(height: 30),
+        SizedBox(width: double.infinity, height: 70, child: ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SymptomsScreen())),
+          child: const Text('My Birds Are Sick', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        )),
+        const SizedBox(height: 20),
+        const Text('All Poultry Problems', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Expanded(child: ListView.builder(
+          itemCount: diseases.length,
+          itemBuilder: (_, i) => ListTile(
+            leading: const Icon(Icons.healing, color: Colors.green),
+            title: Text(diseases[i].name),
+            subtitle: Text(diseases[i].level),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DiseaseScreen(diseases[i]))),
+          ),
+        )),
+      ]),
+    ),
+  );
+}
+
+class SymptomsScreen extends StatefulWidget {
+  const SymptomsScreen({super.key});
+  @override State<SymptomsScreen> createState() => _SymptomsState();
+}
+
+class _SymptomsState extends State<SymptomsScreen> {
+  final selected = <String>{};
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('What do you see?')),
+    body: Column(children: [
+      Expanded(child: ListView(children: allSymptoms.map((s) => CheckboxListTile(
+        title: Text(s), value: selected.contains(s),
+        onChanged: (v) => setState(() => v! ? selected.add(s) : selected.remove(s)),
+      )).toList())),
+      Padding(padding: const EdgeInsets.all(20), child: SizedBox(width: double.infinity, height: 60,
+        child: ElevatedButton(
+          onPressed: () {
+            final results = diseases.where((d) => d.symptoms.any(selected.contains)).toList();
+            Navigator.push(context, MaterialPageRoute(builder: (_) => ResultsScreen(results)));
+          },
+          child: const Text('Find Solution', style: TextStyle(fontSize: 20)),
+        ))),
+    ]),
+  );
+}
+
+class ResultsScreen extends StatelessWidget {
+  final List<Disease> results;
+  const ResultsScreen(this.results, {super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Likely Problems')),
+    body: results.isEmpty
+      ? const Center(child: Text('Select at least one symptom'))
+      : ListView.builder(itemCount: results.length, itemBuilder: (_, i) => ListTile(
+          title: Text(results[i].name), subtitle: Text(results[i].signs),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DiseaseScreen(results[i]))),
+        )),
+  );
+}
+
+class DiseaseScreen extends StatelessWidget {
+  final Disease d;
+  const DiseaseScreen(this.d, {super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: appTitle()),
+    body: Padding(padding: const EdgeInsets.all(20), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(d.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+        Chip(label: Text(d.level), backgroundColor: Colors.amber),
+        const SizedBox(height: 20),
+        Text('Signs: ${d.signs}', style: const TextStyle(fontSize: 18)),
+        const SizedBox(height: 15),
+        Text('Do Now: ${d.doNow}', style: const TextStyle(fontSize: 18)),
+        const SizedBox(height: 15),
+        Text('Prevention: ${d.prevention}', style: const TextStyle(fontSize: 18)),
+        const Spacer(),
+        SizedBox(width: double.infinity, height: 60, child: ElevatedButton(
+          onPressed: () {}, child: const Text('Ask an Expert', style: TextStyle(fontSize: 20)))),
+      ])),
+  );
+}class FeedCalculatorScreen extends StatefulWidget {
+  const FeedCalculatorScreen({super.key});
+  @override State<FeedCalculatorScreen> createState() => _FeedState();
+}
+
+class _FeedState extends State<FeedCalculatorScreen> {
+  final birdsCtrl = TextEditingController(text: '1000');
+  final priceCtrl = TextEditingController(text: '165000');
+  String result = '';
+
+  void calculate() {
+    final birds = int.tryParse(birdsCtrl.text) ?? 0;
+    final price = int.tryParse(priceCtrl.text) ?? 0;
+    final bags = birds * 3.15 / 50;
+    final cost = bags * price;
+    setState(() => result =
+      'Feed needed: ${bags.toStringAsFixed(1)} bags\n'
+      'Feed cost: UGX ${cost.toStringAsFixed(0)}');
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Feed Calculator')),
+    body: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
+      TextField(controller: birdsCtrl, keyboardType: TextInputType.number,
+        decoration: const InputDecoration(labelText: 'Number of broilers')),
+      TextField(controller: priceCtrl, keyboardType: TextInputType.number,
+        decoration: const InputDecoration(labelText: 'Price per 50kg bag (UGX)')),
+      const SizedBox(height: 20),
+      ElevatedButton(onPressed: calculate, child: const Text('Calculate')),
+      const SizedBox(height: 20),
+      Text(result, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+    ])),
+  );
+}
+
+class VaccineScreen extends StatelessWidget {
+  const VaccineScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      'Day 1: Marek vaccine at hatchery',
+      'Day 7: Newcastle + IB',
+      'Day 14: Gumboro',
+      'Day 21: Newcastle booster',
+      'Day 28: Gumboro booster if vet advises',
+      'Layers: Fowl Pox before laying',
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Vaccine Calendar')),
+      body: ListView(children: items.map((e) => ListTile(
+        leading: const Icon(Icons.vaccines, color: Colors.green),
+        title: Text(e),
+      )).toList()),
+    );
+  }
+}
+
+class FarmRecordsScreen extends StatefulWidget {
+  const FarmRecordsScreen({super.key});
+  @override State<FarmRecordsScreen> createState() => _RecordsState();
+}
+
+class _RecordsState extends State<FarmRecordsScreen> {
+  final costCtrl = TextEditingController();
+  final salesCtrl = TextEditingController();
+  String result = '';
+
+  void calculate() {
+    final cost = int.tryParse(costCtrl.text) ?? 0;
+    final sales = int.tryParse(salesCtrl.text) ?? 0;
+    setState(() => result = 'Profit: UGX ${sales - cost}');
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('My Farm Records')),
+    body: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
+      TextField(controller: costCtrl, keyboardType: TextInputType.number,
+        decoration: const InputDecoration(labelText: 'Total cost (UGX)')),
+      TextField(controller: salesCtrl, keyboardType: TextInputType.number,
+        decoration: const InputDecoration(labelText: 'Total sales (UGX)')),
+      const SizedBox(height: 20),
+      ElevatedButton(onPressed: calculate, child: const Text('Calculate Profit')),
+      const SizedBox(height: 20),
+      Text(result, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+    ])),
+  );
+ElevatedButton(
+  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeedCalculatorScreen())),
+  child: const Text('Feed Calculator')),
+ElevatedButton(
+  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VaccineScreen())),
+  child: const Text('Vaccine Calendar')),
+ElevatedButton(
+  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FarmRecordsScreen())),
+  child: const Text('My Farm Records')),flutter:
+  assets:
+    - assets/logo.png}const Icon(Icons.medical_services, size: 90, color: Colors.green),Image.asset('assets/logo.png', height:class ExpertChatScreen extends StatefulWidget {
+  const ExpertChatScreen({super.key});
+  @override State<ExpertChatScreen> createState() => _ExpertState();
+}
+
+class _ExpertState extends State<ExpertChatScreen> {
+  final ctrl = TextEditingController();
+  final messages = <String>[
+    'Expert: Hello, welcome to RAILLER POULTRY DOCTOR UG. What problem do your birds have?'
+  ];
+
+  void send() {
+    if (ctrl.text.trim().isEmpty) return;
+    setState(() {
+      messages.add('You: ${ctrl.text.trim()}');
+      messages.add('Expert: Thank you. Tell me age of birds, number sick, and symptoms. A vet will reply soon.');
+      ctrl.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Ask an Expert')),
+    body: Column(children: [
+      Expanded(child: ListView.builder(
+        itemCount: messages.length,
+        itemBuilder: (_, i) => ListTile(title: Text(messages[i])),
+      )),
+      Padding(padding: const EdgeInsets.all(12), child: Row(children: [
+        Expanded(child: TextField(controller: ctrl,
+          decoration: const InputDecoration(hintText: 'Type your problem...'))),
+        IconButton(onPressed: send, icon: const Icon(Icons.send, color: Colors.green)),
+      ])),
+    ]),
+  );
+} 140),onPressed: () {},onPressed: () => Navigator.push(context,
+  MaterialPageRoute(builder: (_) => const ExpertChatScreen())),
